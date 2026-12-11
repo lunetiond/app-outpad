@@ -1,0 +1,113 @@
+@import "tailwindcss";
+@import "./tokens.css";
+@import "./motion.css";
+@import "@fontsource-variable/inter/index.css";
+@import "@fontsource/lora/400.css";
+@import "@fontsource/lora/700.css";
+@import "@fontsource-variable/jetbrains-mono/index.css";
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: var(--body-size);
+  line-height: var(--line-height);
+  color: var(--text);
+  background: var(--bg);
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.bn-editor,
+.bn-editor *,
+input,
+textarea {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.bn-container,
+.bn-editor {
+  background: transparent;
+  color: var(--text);
+  font-family: inherit;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--text-faint) transparent;
+}
+
+html[data-theme] body {
+  transition: background-color var(--duration-theme) var(--ease-out),
+    color var(--duration-theme) var(--ease-out);
+}
+
+button,
+input,
+textarea {
+  font-family: inherit;
+  font-size: inherit;
+}
+
+:focus,
+:focus-visible {
+  outline: none;
+}
+
+button:focus-visible,
+[data-sidebar-row]:focus-visible,
+[role="menuitem"]:focus-visible {
+  background: var(--bg-hover);
+}
+
+.bn-editor,
+.bn-editor *,
+.bn-container,
+.bn-container * {
+  outline: none !important;
+}
+
+.bn-editor {
+  padding-inline: 0 !important;
+}
+
+.bn-editor ::selection {
+  background: color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--text-faint);
+  border-radius: var(--radius-sm);
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
