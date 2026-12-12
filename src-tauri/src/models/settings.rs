@@ -19,7 +19,7 @@ pub struct AppSettings {
 }
 
 fn default_language() -> String {
-    "id".into()
+    "en".into()
 }
 
 fn default_spellcheck_language() -> String {
@@ -30,7 +30,7 @@ impl Default for AppSettings {
     fn default() -> Self {
         Self {
             theme: "system".into(),
-            accent: "blue".into(),
+            accent: "white".into(),
             text_size: "medium".into(),
             line_spacing: "normal".into(),
             sidebar_width: 240,
@@ -38,7 +38,7 @@ impl Default for AppSettings {
             spellcheck_language: "both".into(),
             open_folders: Vec::new(),
             last_opened_path: None,
-            language: "id".into(),
+            language: "en".into(),
         }
     }
 }
@@ -53,7 +53,7 @@ impl AppSettings {
             "blue", "green", "orange", "yellow", "purple", "pink", "red", "brown", "white",
         ];
         if !accents.contains(&self.accent.as_str()) {
-            self.accent = "blue".into();
+            self.accent = "white".into();
         }
         let sizes = ["small", "medium", "large"];
         if !sizes.contains(&self.text_size.as_str()) {
@@ -82,7 +82,7 @@ impl AppSettings {
         }
         self.open_folders = open;
         if self.language != "id" && self.language != "en" {
-            self.language = "id".into();
+            self.language = "en".into();
         }
         if let Some(raw) = &self.last_opened_path {
             let candidate = raw.trim().replace('\\', "/");

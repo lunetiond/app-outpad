@@ -75,6 +75,12 @@ function PageEditorInner({ active, onPathChanged }: Props) {
     currentAlignment: string;
   } | null>(null);
   const savedSelectionRef = useRef<{ from: number; to: number } | null>(null);
+  const pasteTargetRef = useRef<
+    | { kind: "selection"; from: number; to: number }
+    | { kind: "position"; pos: number }
+    | { kind: "empty" }
+    | null
+  >(null);
   const titleRef = useRef<HTMLInputElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const skipFirstChange = useRef(true);
@@ -82,7 +88,7 @@ function PageEditorInner({ active, onPathChanged }: Props) {
   const editor = useCreateBlockNote({
     initialContent: parseMarkdownToBlocks(body) as never,
     placeholders: {
-      paragraph: strings.placeholderCommands,
+      paragraph: "",
     },
   });
 
@@ -157,25 +163,14 @@ function PageEditorInner({ active, onPathChanged }: Props) {
     }
   };
 
-  const copySelection = async () => {
+  const copySelection = async (): Promise<boolean> => {
     const text = editor.getSelectedText();
     try {
-      const blocks = touchedBlockIds()
-        .map((id) => editor.getBlock(id))
-        .filter(Boolean);
-      const html = editor.blocksToFullHTML(blocks as never);
-      await navigator.clipboard.write([
-        new ClipboardItem({
-          "text/html": new Blob([html], { type: "text/html" }),
-          "text/plain": new Blob([text], { type: "text/plain" }),
-        }),
-      ]);
+      await navigator.clipboard.writeText(text);
+      return true;
     } catch {
-      try {
-        await navigator.clipboard.writeText(text);
-      } catch {
-        pushToast(strings.ioError, "danger");
-      }
+      pushToast(strings.ioError, "danger");
+      return false;
     }
   };
 
@@ -190,6 +185,79 @@ function PageEditorInner({ active, onPathChanged }: Props) {
       view.state.tr.setSelection(
         TextSelection.create(view.state.doc, saved.from, saved.to),
       ),
+    );
+  };
+
+  const focusEmptyAreaEnd = () => {
+    const doc = editor.document;
+    const last = doc[doc.length - 1];
+    if (!last) {
+      return;
+    }
+    const lastText =
+      Array.isArray(last.content)
+        ? last.content
+            .map((node) =>
+              node.type === "text" ? node.text : node.content.map((item) => item.text).join(""),
+            )
+            .join("")
+        : "";
+    if (last.type === "paragraph" && lastText.trim() === "") {
+      editor.setTextCursorPosition(last.id, "end");
+    } else {
+      const inserted = editor.insertBlocks(
+        [{ type: "paragraph", content: [] } as never],
+        last.id,
+        "after",
+      );
+      const created = inserted[inserted.length - 1];
+      if (created) {
+        editor.setTextCursorPosition(created.id, "end");
+      }
+    }
+    editor.focus();
+  };
+
+  const pastePlainText = (text: string, range?: { from: number; to: number }) => {
+    const view = editor.prosemirrorView;
+    editor.focus();
+    if (range) {
+      const docSize = view.state.doc.content.size;
+      const from = Math.max(0, Math.min(range.from, docSize));
+      const to = Math.max(from, Math.min(range.to, docSize));
+      view.dispatch(
+        view.state.tr.setSelection(TextSelection.create(view.state.doc, from, to)),
+      );
+    }
+    editor.insertInlineContent(text as never);
+  };
+
+  const pasteFromClipboard = async () => {
+    editor.focus();
+    let text = "";
+    try {
+      text = await navigator.clipboard.readText();
+    } catch {
+      pushToast(strings.ioError, "danger");
+      return;
+    }
+    if (!text) {
+      pushToast(strings.ioError, "danger");
+      return;
+    }
+    const target = pasteTargetRef.current;
+    if (target?.kind === "empty") {
+      focusEmptyAreaEnd();
+      editor.insertInlineContent(text as never);
+      return;
+    }
+    pastePlainText(
+      text,
+      target?.kind === "selection"
+        ? { from: target.from, to: target.to }
+        : target?.kind === "position"
+          ? { from: target.pos, to: target.pos }
+          : undefined,
     );
   };
 
@@ -243,20 +311,41 @@ function PageEditorInner({ active, onPathChanged }: Props) {
         }
       }}
       onContextMenu={(event) => {
+        const target = event.target as HTMLElement;
         const editorElement = containerRef.current?.querySelector(".bn-editor");
-        if (!editorElement?.contains(event.target as Node)) {
+        const inEditor = editorElement?.contains(target) ?? false;
+        const inEmptyArea =
+          target === event.currentTarget ||
+          (target.closest('[data-editor-empty-area="true"]') !== null &&
+            target.closest(".bn-block-content") === null &&
+            target.tagName !== "INPUT");
+        if (!inEditor && !inEmptyArea) {
+          return;
+        }
+        if (
+          !inEditor &&
+          (target.tagName === "INPUT" ||
+            target.closest("button") !== null ||
+            target.closest('[role="menu"]') !== null ||
+            target.closest('[role="listbox"]') !== null)
+        ) {
           return;
         }
         event.preventDefault();
         const view = editor.prosemirrorView;
         view.focus();
         const posInfo = view.posAtCoords({ left: event.clientX, top: event.clientY });
-        if (posInfo) {
+        pasteTargetRef.current = { kind: "empty" };
+        if (posInfo && inEditor) {
           const pos = posInfo.pos;
           const selection = view.state.selection;
           const from = Math.min(selection.from, selection.to);
           const to = Math.max(selection.from, selection.to);
           const inside = pos >= from && pos <= to;
+          pasteTargetRef.current =
+            inside && !selection.empty
+              ? { kind: "selection", from, to }
+              : { kind: "position", pos };
           if (selection.empty || !inside) {
             const resolved = view.state.doc.resolve(pos);
             const parent = resolved.parent;
@@ -305,7 +394,7 @@ function PageEditorInner({ active, onPathChanged }: Props) {
         event.preventDefault();
         const text = event.clipboardData.getData("text/plain");
         if (text) {
-          editor.insertInlineContent(text as never);
+          pastePlainText(text);
         }
       }}
       onMouseDown={(event) => {
@@ -316,33 +405,7 @@ function PageEditorInner({ active, onPathChanged }: Props) {
             target.closest(".bn-block-content") === null &&
             target.tagName !== "INPUT");
         if (inEmptyArea) {
-          const doc = editor.document;
-          const last = doc[doc.length - 1];
-          if (!last) {
-            return;
-          }
-          const lastText =
-            Array.isArray(last.content)
-              ? last.content
-                  .map((node) =>
-                    node.type === "text" ? node.text : node.content.map((item) => item.text).join(""),
-                  )
-                  .join("")
-              : "";
-          if (last.type === "paragraph" && lastText.trim() === "") {
-            editor.setTextCursorPosition(last.id, "end");
-          } else {
-            const inserted = editor.insertBlocks(
-              [{ type: "paragraph", content: [] } as never],
-              last.id,
-              "after",
-            );
-            const created = inserted[inserted.length - 1];
-            if (created) {
-              editor.setTextCursorPosition(created.id, "end");
-            }
-          }
-          editor.focus();
+          focusEmptyAreaEnd();
         }
       }}
     >
@@ -442,11 +505,19 @@ function PageEditorInner({ active, onPathChanged }: Props) {
           }}
           onCut={() => {
             restoreSelection();
-            void copySelection().then(() => deleteSelection());
+            void copySelection().then((success) => {
+              if (success) {
+                restoreSelection();
+                deleteSelection();
+              }
+            });
           }}
           onCopy={() => {
             restoreSelection();
             void copySelection();
+          }}
+          onPaste={() => {
+            void pasteFromClipboard();
           }}
           onSelectAll={() => {
             editor.focus();

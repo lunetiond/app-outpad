@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { strings } from "../../strings";
-import { useSettingsStore } from "../../stores/settings-store";
-import { useVaultStore, findTreeNode } from "../../stores/vault-store";
+import { useVaultStore } from "../../stores/vault-store";
 import type { TreeNode } from "../../lib/types";
 import { Input } from "../ui/input";
 
@@ -19,13 +18,12 @@ type Props = {
   onOpenNode: (node: TreeNode) => void;
 };
 
-function flattenFiles(nodes: TreeNode[]): TreeNode[] {
+function flattenNodes(nodes: TreeNode[]): TreeNode[] {
   const result: TreeNode[] = [];
   for (const node of nodes) {
+    result.push(node);
     if (node.is_dir) {
-      result.push(...flattenFiles(node.children));
-    } else {
-      result.push(node);
+      result.push(...flattenNodes(node.children));
     }
   }
   return result;
@@ -33,8 +31,6 @@ function flattenFiles(nodes: TreeNode[]): TreeNode[] {
 
 export function SearchPalette({ open, anchor, onClose, onOpenNode }: Props) {
   const tree = useVaultStore((s) => s.tree);
-  const favorites = useVaultStore((s) => s.favorites);
-  const lastOpenedPath = useSettingsStore((s) => s.settings.last_opened_path);
   const [query, setQuery] = useState("");
   const [rendered, setRendered] = useState(open);
   const [closing, setClosing] = useState(false);
@@ -73,22 +69,12 @@ export function SearchPalette({ open, anchor, onClose, onOpenNode }: Props) {
   }, [rendered, onClose]);
 
   const results = useMemo(() => {
-    const files = flattenFiles(tree);
     const trimmed = query.trim().toLowerCase();
     if (!trimmed) {
-      const recent = lastOpenedPath ? findTreeNode(tree, lastOpenedPath) : null;
-      const seen = new Set<string>();
-      const initial: TreeNode[] = [];
-      for (const node of [recent, ...favorites.filter((item) => !item.is_dir)]) {
-        if (node && !seen.has(node.path)) {
-          seen.add(node.path);
-          initial.push(node);
-        }
-      }
-      return initial;
+      return [];
     }
-    return files.filter((node) => node.name.toLowerCase().includes(trimmed));
-  }, [tree, favorites, lastOpenedPath, query]);
+    return flattenNodes(tree).filter((node) => node.name.toLowerCase().includes(trimmed));
+  }, [tree, query]);
 
   if (!rendered) {
     return null;
@@ -98,6 +84,9 @@ export function SearchPalette({ open, anchor, onClose, onOpenNode }: Props) {
   const top = anchor ? anchor.top + anchor.height + 8 : 92;
 
   const openFirst = () => {
+    if (!query.trim()) {
+      return;
+    }
     const first = results[0];
     if (first) {
       onOpenNode(first);

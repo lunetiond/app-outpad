@@ -381,7 +381,9 @@ export function AppShell() {
             setPeeking(false);
           }}
         />
-        <main className="min-w-0 flex-1 overflow-auto">
+        <main
+          className={`min-w-0 flex-1 overflow-auto ${!activeNode || activeNode.path === "home" ? "pb-[25vh]" : ""}`}
+        >
           {!activeNode || activeNode.path === "home" ? (
             <HomeView onOpenNode={selectNode} onNewPage={(parentPath) => void createPageAt(parentPath ?? null)} />
           ) : activeNode.path === "trash" ? (

@@ -30,6 +30,7 @@ export type TextMenuCallbacks = {
   onClearFormat: () => void;
   onCut: () => void;
   onCopy: () => void;
+  onPaste: () => void;
   onSelectAll: () => void;
 };
 
@@ -442,6 +443,7 @@ export function TextContextMenu({
             {separator}
           </>
         ) : null}
+        {menuItem(strings.paste, callbacks.onPaste, { shortcut: "Ctrl+V" })}
         {menuItem(strings.selectAll, callbacks.onSelectAll, { shortcut: "Ctrl+A" })}
       </div>
     </div>

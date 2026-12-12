@@ -13,7 +13,7 @@ type SettingsState = {
 
 const fallback: AppSettings = {
   theme: "system",
-  accent: "blue",
+  accent: "white",
   text_size: "medium",
   line_spacing: "normal",
   sidebar_width: SIDEBAR_WIDTH_DEFAULT,
@@ -21,7 +21,7 @@ const fallback: AppSettings = {
   spellcheck_language: "both",
   open_folders: [],
   last_opened_path: null,
-  language: "id",
+  language: "en",
 };
 
 export const useSettingsStore = create<SettingsState>((set, get) => ({

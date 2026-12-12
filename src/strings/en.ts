@@ -53,7 +53,6 @@ export const strings = {
   folderCreated: "Folder created",
   exportPdf: "Export PDF",
   createPageHint: "Create a page or folder to start writing.",
-  placeholderCommands: "Type / for commands",
   enterLinkUrl: "Enter link URL",
   workspace: "Workspace",
   recentlyVisited: "Recently visited",

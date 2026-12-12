@@ -14,13 +14,12 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { FileText, Folder, LayoutGrid, List, Pin } from "lucide-react";
+import { FileText, Folder, LayoutGrid, List } from "lucide-react";
 import { useEffect, useState } from "react";
 import { mapInvokeError, readDataFile } from "../../lib/invoke";
 import { strings } from "../../strings";
-import { useSettingsStore } from "../../stores/settings-store";
 import { useUiStore } from "../../stores/ui-store";
-import { useVaultStore, findTreeNode } from "../../stores/vault-store";
+import { useVaultStore } from "../../stores/vault-store";
 import type { TreeNode } from "../../lib/types";
 import { Button } from "../ui/button";
 
@@ -31,57 +30,10 @@ type Props = {
 
 export function HomeView({ onOpenNode, onNewPage }: Props) {
   const tree = useVaultStore((s) => s.tree);
-  const favorites = useVaultStore((s) => s.favorites);
-  const lastOpenedPath = useSettingsStore((s) => s.settings.last_opened_path);
-  const recent = lastOpenedPath ? findTreeNode(tree, lastOpenedPath) : null;
 
   return (
     <div className="w-full" style={{ padding: 48 }}>
       <h1 className="text-[32px] font-semibold">{strings.workspace}</h1>
-
-      {recent ? (
-        <div className="mt-[var(--space-6)]">
-          <h2 className="mb-[var(--space-3)] text-[14px] font-medium text-[var(--text-muted)]">
-            {strings.recentlyVisited}
-          </h2>
-          <button
-            type="button"
-            onClick={() => onOpenNode(recent)}
-            className="w-56 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--bg-elevated)] p-[var(--space-3)] text-left shadow-[var(--shadow-menu)] transition-transform duration-[var(--duration-hover)] hover:-translate-y-0.5"
-          >
-            <span className="mb-[var(--space-2)] block h-24 rounded-[var(--radius-sm)] bg-[var(--bg-hover)]" />
-            <span className="block truncate text-[14px] font-medium">
-              {recent.name.replace(/\.(md|txt)$/i, "")}
-            </span>
-            <span className="mt-[var(--space-1)] block truncate text-[12px] text-[var(--text-muted)]">
-              {recent.path}
-            </span>
-          </button>
-        </div>
-      ) : null}
-
-      {favorites.length > 0 ? (
-        <div className="mt-[var(--space-6)]">
-          <h2 className="mb-[var(--space-2)] text-[14px] font-medium text-[var(--text-muted)]">
-            {strings.favorites}
-          </h2>
-          <div className="flex flex-col">
-            {favorites.map((node) => (
-              <button
-                key={node.path}
-                type="button"
-                onClick={() => onOpenNode(node)}
-                className="flex h-7 items-center gap-[var(--space-2)] rounded-[var(--radius-sm)] px-[var(--space-2)] text-left text-[14px] hover:bg-[var(--bg-hover)]"
-              >
-                <Pin size={14} className="shrink-0 text-[var(--accent)]" />
-                <span className="min-w-0 flex-1 truncate">
-                  {node.name.replace(/\.(md|txt)$/i, "")}
-                </span>
-              </button>
-            ))}
-          </div>
-        </div>
-      ) : null}
 
       {tree.length === 0 ? (
         <div className="mt-[var(--space-6)] flex items-center gap-[var(--space-3)]">
@@ -90,8 +42,39 @@ export function HomeView({ onOpenNode, onNewPage }: Props) {
             {strings.newPage}
           </Button>
         </div>
-      ) : null}
+      ) : (
+        <div className="mt-[var(--space-6)] flex flex-col">
+          {tree.map((node) => (
+            <HomeRow key={node.path} node={node} onOpen={onOpenNode} />
+          ))}
+        </div>
+      )}
     </div>
+  );
+}
+
+function HomeRow({
+  node,
+  onOpen,
+}: {
+  node: TreeNode;
+  onOpen: (node: TreeNode) => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={() => onOpen(node)}
+      className="flex h-[36px] items-center gap-[var(--space-3)] rounded-[var(--radius-sm)] px-[var(--space-2)] text-left hover:bg-[var(--bg-hover)]"
+    >
+      {node.is_dir ? (
+        <Folder size={18} className="shrink-0 text-[var(--text-muted)]" />
+      ) : (
+        <FileText size={18} className="shrink-0 text-[var(--text-muted)]" />
+      )}
+      <span className="min-w-0 flex-1 truncate text-[14px] leading-[20px]">
+        {node.name.replace(/\.(md|txt)$/i, "")}
+      </span>
+    </button>
   );
 }
 
@@ -342,17 +325,6 @@ function FolderRow({ node, onOpen }: { node: TreeNode; onOpen: (node: TreeNode) 
       )}
       <span className="min-w-0 flex-1 truncate text-[14px] leading-[20px]">
         {node.name.replace(/\.(md|txt)$/i, "")}
-      </span>
-      <span className="shrink-0 text-[12px] text-[var(--text-muted)]">
-        {node.modified > 0
-          ? new Date(node.modified).toLocaleString("id-ID", {
-              day: "numeric",
-              month: "short",
-              year: "numeric",
-              hour: "2-digit",
-              minute: "2-digit",
-            })
-          : ""}
       </span>
     </button>
   );

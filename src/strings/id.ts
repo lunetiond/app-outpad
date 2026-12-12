@@ -53,7 +53,6 @@ export const strings = {
   folderCreated: "Folder dibuat",
   exportPdf: "Ekspor PDF",
   createPageHint: "Buat halaman atau folder untuk mulai menulis.",
-  placeholderCommands: "Ketik / untuk perintah",
   enterLinkUrl: "Masukkan URL tautan",
   workspace: "Workspace",
   recentlyVisited: "Terakhir dilihat",

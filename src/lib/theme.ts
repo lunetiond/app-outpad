@@ -31,7 +31,7 @@ export function readSettingsMirror(): {
   accent: AccentId;
 } {
   let theme: ThemePreference = "system";
-  let accent: AccentId = "blue";
+  let accent: AccentId = "white";
   try {
     const rawTheme = localStorage.getItem(THEME_MIRROR);
     if (
